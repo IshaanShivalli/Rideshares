@@ -3,7 +3,7 @@ import math
 import random
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, URLError
 from django.http import JsonResponse
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -74,7 +74,7 @@ def geocode_city(city_name):
         params = urlencode({"format": "json", "limit": 1, "q": q})
         req = Request(
             f"https://nominatim.openstreetmap.org/search?{params}",
-            headers={"User-Agent": "rideshare-app/1.0 (django dev)"},
+            headers={"User-Agent": "RideshareAppCS50W/1.0 (contact: ishaan@example.com)"},
         )
         try:
             with urlopen(req, timeout=8) as response:
@@ -84,7 +84,7 @@ def geocode_city(city_name):
                 longitude = to_decimal(results[0].get("lon"))
                 if latitude is not None and longitude is not None:
                     return (latitude, longitude)
-        except Exception:
+        except (URLError, json.JSONDecodeError, UnicodeDecodeError):
             continue
 
     return (None, None)
