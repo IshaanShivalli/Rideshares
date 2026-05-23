@@ -10,14 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
-import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 AUTH_USER_MODEL = "rideshares.User"
 
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-fallback-key-for-dev')
+SECRET_KEY = 'django-insecure-e94#dd07xsyrr7r_#qo$ly0cm=uy0ak@p*pq)she2*529oh%d-'
 
 DEBUG = True
 
@@ -33,7 +32,7 @@ INSTALLED_APPS = [
     'rideshares',
 ]
 
-GOOGLE_MAPS_API_KEY = os.environ.get('GOOGLE_MAPS_API_KEY', '')
+GOOGLE_MAPS_API_KEY = "AIzaSyCSun2mY1VcNMFtPGxGfBh2gq63YZKGlEs"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
