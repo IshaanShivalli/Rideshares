@@ -1,0 +1,97 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pay for Ride</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f8f9fa; }
+    .pay-card { max-width: 420px; }
+    .app-btn { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-radius: 12px; font-size: 1.05rem; font-weight: 500; text-decoration: none; transition: opacity .15s; }
+    .app-btn:hover { opacity: .85; }
+    .app-btn img { width: 36px; height: 36px; border-radius: 8px; }
+    .btn-phonepe { background: #5f259f; color: #fff; }
+    .btn-gpay    { background: #fff; color: #202124; border: 1.5px solid #dadce0; }
+    .btn-paypal  { background: #003087; color: #fff; }
+    .divider { display: flex; align-items: center; gap: 10px; color: #adb5bd; font-size: .85rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #dee2e6; }
+    .qr-container { background: white; padding: 15px; border-radius: 12px; border: 1px solid #dee2e6; }
+  </style>
+</head>
+<body>
+<div class="container d-flex justify-content-center align-items-start pt-5">
+  <div class="card shadow-sm p-4 pay-card w-100">
+
+    <h4 class="fw-bold mb-1">Complete Payment</h4>
+    <p class="text-muted mb-4">Ride #{{ ride.id }} &nbsp;·&nbsp; {{ ride.pickup|truncatechars:30 }} → {{ ride.destination|truncatechars:30 }}</p>
+
+    <div class="text-center mb-4">
+      <span class="display-6 fw-bold">${{ ride.price }}</span>
+    </div>
+
+    {% if already_paid %}
+      <div class="alert alert-success text-center mb-4">
+        <h5 class="alert-heading">Payment Verified!</h5>
+        <p class="mb-0">This ride has been paid via {{ payment.payment_method|title }}.</p>
+      </div>
+      <a href="{% url 'dashboard' %}" class="btn btn-dark w-100 py-2">Return to Dashboard</a>
+    {% elif driver_upi %}
+    <div class="d-flex flex-column gap-3 mb-4">
+      <div class="alert alert-info small mb-0">
+        <strong>Tip:</strong> On desktop, scan the QR code. On mobile, tap the buttons.
+      </div>
+
+      <a href="{{ upi_url }}" class="app-btn btn-phonepe">
+        <img src="data:image/png;base64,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" alt="PhonePe">
+        Pay with PhonePe
+      </a>
+
+      <a href="{{ upi_url }}"
+         class="app-btn btn-gpay">
+        <img src="https://i.pinimg.com/564x/67/28/d8/6728d8f618ff531833c69bd830569376.jpg" alt="GPay">
+        Pay with Google Pay
+      </a>
+
+      <div class="divider">OR SCAN QR</div>
+      <div class="qr-container text-center">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ upi_url|urlencode }}" 
+             alt="Payment QR Code" class="img-fluid">
+        <div class="mt-2 small text-muted">UPI ID: <strong>{{ driver_upi }}</strong></div>
+        <button type="button" class="btn btn-sm btn-link text-decoration-none" onclick="copyUPI('{{ driver_upi }}')">Copy UPI ID</button>
+      </div>
+
+      <a href="https://www.paypal.com/paypalme/{{ paypal_username|default:'driver' }}/{{ ride.price }}INR"
+         target="_blank" class="app-btn btn-paypal">
+        <img src="data:image/png;base64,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" alt="PayPal">
+        Pay with PayPal
+      </a>
+
+    </div>
+    {% else %}
+      <div class="alert alert-warning small mb-4">
+        The driver hasn't set up a UPI ID yet. Please ask the driver for their details or pay via another method.
+      </div>
+    {% endif %}
+    <div class="divider mb-4">paid already?</div>
+
+    <form method="POST" action="{% url 'payment_success' ride.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-dark w-100 py-2">Confirm Payment Done</button>
+    </form>
+
+    <a href="{% url 'booking_history' %}" class="btn btn-link w-100 mt-2 text-muted">Pay later</a>
+  </div>
+</div>
+
+<script>
+function copyUPI(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    alert('UPI ID copied to clipboard');
+  }).catch(err => {
+    console.error('Error copying text: ', err);
+  });
+}
+</script>
+</body>
+</html>

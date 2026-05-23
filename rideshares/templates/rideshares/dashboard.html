@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Book a Ride</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css">
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+  <style>
+    body { background: #f8f9fa; }
+    .dashboard-shell { max-width: 760px; }
+    #map {
+      height: 450px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark sticky-top">
+    <div class="container-fluid d-flex justify-content-between">
+      <span class="navbar-brand">Customer Dashboard</span>
+      <div>
+        <a href="{% url 'settings' %}" class="btn btn-outline-primary me-2">Settings</a>
+        <a href="{% url 'booking_history' %}" class="btn btn-outline-primary me-2">Booking History</a>
+        <a href="{% url 'logout' %}" class="btn btn-outline-light">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container dashboard-shell mt-4">
+    <h3>Book a Ride</h3>
+
+    {% if message %}
+      <div class="alert alert-danger">{{ message }}</div>
+    {% endif %}
+
+    <div class="alert alert-info py-2">
+      Your map is limited to {{ request.user.city|default:"your registered city" }} and nearby areas within {{ max_distance_km }} km.
+    </div>
+
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" id="city_latitude" name="city_latitude" value="{{ city_lat }}">
+      <input type="hidden" id="city_longitude" name="city_longitude" value="{{ city_lng }}">
+
+      <div class="mb-3">
+        <label class="form-label">Pickup</label>
+        <div style="position: relative;">
+          <input type="text" id="pickup_display" class="form-control" placeholder="Enter pickup" autocomplete="off">
+          <ul id="pickup_suggestions" class="suggestions" style="display: none;"></ul>
+          <button type="button" id="use_location_btn" class="btn btn-sm btn-outline-dark mt-2">Use My Current Location</button>
+        </div>
+        <input type="hidden" id="pickup" name="pickup">
+        <input type="hidden" id="pickup_latitude" name="pickup_latitude">
+        <input type="hidden" id="pickup_longitude" name="pickup_longitude">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Destination</label>
+        <div style="position: relative;">
+          <input type="text" id="destination_input" class="form-control" placeholder="Enter destination" autocomplete="off">
+          <ul id="destination_suggestions" class="suggestions" style="display: none;"></ul>
+        </div>
+        <input type="hidden" id="destination" name="destination">
+        <input type="hidden" id="destination_latitude" name="destination_latitude">
+        <input type="hidden" id="destination_longitude" name="destination_longitude">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Vehicle Type</label>
+        <div class="d-flex align-items-center gap-3">
+          <div class="dropdown w-100">
+            <button class="form-select d-flex align-items-center justify-content-between" type="button" id="vehicleDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+              <span id="vehicle_label_container">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdhkPhXPe44xduyT9Ng-Vng3w76xewZW-7ng&s" style="width: 30px; height: 20px; object-fit: contain; margin-right: 10px;"> 
+                Car ($20/km)
+              </span>
+            </button>
+            <ul class="dropdown-menu w-100" aria-labelledby="vehicleDropdown">
+              <li><a class="dropdown-item d-flex align-items-center" href="javascript:void(0)" onclick="selectVehicle('car', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdhkPhXPe44xduyT9Ng-Vng3w76xewZW-7ng&s', 'Car ($20/km)')">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdhkPhXPe44xduyT9Ng-Vng3w76xewZW-7ng&s" style="width: 30px; height: 20px; object-fit: contain; margin-right: 10px;"> Car ($20/km)
+              </a></li>
+              <li><a class="dropdown-item d-flex align-items-center" href="javascript:void(0)" onclick="selectVehicle('bike', 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQInNfBFEhH5ZCt_-YvdIVC49UB5rWdgVkEtg&s', 'Bike ($10/km)')">
+                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQInNfBFEhH5ZCt_-YvdIVC49UB5rWdgVkEtg&s" style="width: 30px; height: 20px; object-fit: contain; margin-right: 10px;"> Bike ($10/km)
+              </a></li>
+            </ul>
+            <input type="hidden" name="vehicle_type" id="vehicle_type" value="car">
+          </div>
+          <div class="border rounded bg-white p-1" style="width: 100px; height: 60px; display: flex; align-items: center; justify-content: center;">
+            <img id="vehicle_preview_img" src="" alt="Preview" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+          </div>
+        </div>
+      </div>
+
+      <div id="location_status" class="small mb-3 text-muted"></div>
+
+      <p><strong>Distance:</strong> <span id="dist_text">-</span> km</p>
+      <p><strong>Price:</strong> $ <span id="price_text">-</span></p>
+
+      <input type="hidden" id="distance" name="distance">
+      <input type="hidden" id="price" name="price">
+
+      <button type="submit" class="btn btn-dark w-100">Book Ride</button>
+    </form>
+
+    <div id="tracking_section" class="mt-5" style="display:none;">
+      <h4>Track Your Ride</h4>
+      <div id="ride_map" style="height:400px; border-radius:10px;"></div>
+    </div>
+
+
+    <div id="map" class="mt-4"></div>
+  </div>
+
+  <script>
+    const USER_CITY = "{{ request.user.city|default:''|escapejs }}";
+    const MAX_DISTANCE_KM = Number("{{ max_distance_km|default:'100.00' }}");
+    const CITY_LAT = "{{ city_lat }}" ? parseFloat("{{ city_lat }}") : null;
+    const CITY_LNG = "{{ city_lng }}" ? parseFloat("{{ city_lng }}") : null;
+    const ACTIVE_RIDE_ID = "{{ active_ride.id|default:'' }}";
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+  <script src="{% static 'script.js' %}"></script>
+  <script>
+    window.addEventListener('load', initMap);
+
+    let trackingMap = null;
+    let driverMarker = null;
+    let trackingInterval = null;
+
+    function startRideTracking(rideId, pickupLat, pickupLng, destLat, destLng) {
+      document.getElementById("tracking_section").style.display = "block";
+      if (!trackingMap) {
+        trackingMap = L.map('ride_map').setView([pickupLat, pickupLng], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(trackingMap);
+        L.marker([pickupLat, pickupLng]).addTo(trackingMap).bindPopup("Pickup");
+        L.marker([destLat, destLng]).addTo(trackingMap).bindPopup("Destination");
+        L.Routing.control({
+          waypoints: [L.latLng(pickupLat, pickupLng), L.latLng(destLat, destLng)],
+          addWaypoints: false, show: false
+        }).addTo(trackingMap);
+      }
+
+      trackingInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/driver-location/${rideId}/`);
+          const data = await res.json();
+
+          if (!data.lat || !data.lng) return;
+          if (!driverMarker) {
+            driverMarker = L.marker([data.lat, data.lng]).addTo(trackingMap).bindPopup("Driver");
+          } else {
+            driverMarker.setLatLng([data.lat, data.lng]);
+          }
+          trackingMap.panTo([data.lat, data.lng]);
+        } catch (err) {
+          console.error("Tracking error:", err);
+        }
+      }, 2000);
+    }
+  </script>
+
+  {% if active_ride and active_ride.status == "accepted" %}
+  <script>
+      startRideTracking(
+        "{{ active_ride.id }}",
+        parseFloat("{{ active_ride.pickup_latitude|default:'0' }}"),
+        parseFloat("{{ active_ride.pickup_longitude|default:'0' }}"),
+        parseFloat("{{ active_ride.destination_latitude|default:'0' }}"),
+        parseFloat("{{ active_ride.destination_longitude|default:'0' }}")
+      );
+  </script>
+  {% endif %}
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('{% static "sw.js" %}')
+          .then(reg => console.log('Service Worker registered'))
+          .catch(err => console.log('Service Worker registration failed', err));
+      });
+    }
+  </script>
+</body>
+</html>
