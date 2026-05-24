@@ -16,7 +16,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 AUTH_USER_MODEL = "rideshares.User"
 
-SECRET_KEY = 'django-insecure-e94#dd07xsyrr7r_#qo$ly0cm=uy0ak@p*pq)she2*529oh%d-'
+SECRET_KEY = 'YOUR KEY'
 
 DEBUG = True
 
@@ -32,9 +32,9 @@ INSTALLED_APPS = [
     'rideshares',
 ]
 
-GOOGLE_MAPS_API_KEY = "AIzaSyCSun2mY1VcNMFtPGxGfBh2gq63YZKGlEs"
+GOOGLE_MAPS_API_KEY = "YOUR KEY"
 
-MIDDLEWARE = [
+MIDDLEWARE = [  
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
